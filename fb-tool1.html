@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+  <meta charset="utf-8">
+  <title>Threads Story Video</title>
+  <meta name="claude:search"
+    content="Công cụ tạo video kể chuyện kiểu bài đăng Threads cho TikTok và Reels. Tải giọng đọc AI lên, chữ hiện từng đoạn đúng lúc giọng đọc, khung trắng tự giãn cao, có tiêu đề đỏ phía dưới. Xuất ra file video dọc 9:16.">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <style>
+    :root {
+      --bg: #f3f3f5;
+      --panel: #fff;
+      --text: #1a1a1a;
+      --mute: #777;
+      --line: #ddd;
+      --accent: #e8173a;
+      box-sizing: border-box;
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-bottom: env(safe-area-inset-bottom, 0px)
+    }
+
+    @media (prefers-color-scheme:dark) {
+      :root:not([data-theme="light"]) {
+        --bg: #121214;
+        --panel: #1d1d21;
+        --text: #eee;
+        --mute: #999;
+        --line: #333
+      }
+    }
+
+    * {
+      box-sizing: border-box
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Inter, Roboto, -apple-system, "Segoe UI", Arial, sans-serif
+    }
+
+    .wrap {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 16px;
+      display: grid;
+      gap: 16px;
+      grid-template-columns: 1fr
+    }
+
+    @media(min-width:800px) {
+      .wrap {
+        grid-template-columns: 1fr 380px
+      }
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 14px;
+      display: grid;
+      gap: 10px;
+      align-content: start
+    }
+
+    label {
+      font-size: 13px;
+      color: var(--mute);
+      display: grid;
+      gap: 4px
+    }
+
+    input,
+    textarea,
+    select {
+      font: inherit;
+      padding: 8px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--bg);
+      color: var(--text);
+      width: 100%
+    }
+
+    textarea {
+      min-height: 200px;
+      resize: vertical
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px
+    }
+
+    button {
+      font: inherit;
+      padding: 10px;
+      border: 0;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #fff;
+      font-weight: 600;
+      cursor: pointer
+    }
+
+    button.alt {
+      background: var(--line);
+      color: var(--text)
+    }
+
+    button:disabled {
+      opacity: .5;
+      cursor: default
+    }
+
+    h3 {
+      margin: 4px 0 0;
+      font-size: 14px
+    }
+
+    .hint {
+      font-size: 12px;
+      color: var(--mute);
+      line-height: 1.5
+    }
+
+    .stage {
+      display: grid;
+      gap: 10px;
+      align-content: start;
+      justify-items: center
+    }
+
+    canvas {
+      width: 100%;
+      max-width: 360px;
+      aspect-ratio: 9/16;
+      border-radius: 12px;
+      background: #ccc
+    }
+
+    #times {
+      display: grid;
+      gap: 6px
+    }
+
+    #times div {
+      display: grid;
+      grid-template-columns: 1fr 84px;
+      gap: 8px;
+      align-items: center;
+      font-size: 12px;
+      color: var(--mute)
+    }
+
+    #times span {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis
+    }
+
+    #result {
+      width: 100%;
+      max-width: 360px;
+      border-radius: 12px;
+      display: none
+    }
+
+    #status {
+      font-size: 13px;
+      min-height: 18px
+    }
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+    <div class="panel">
+      <label>Câu chuyện (mỗi đoạn một dòng)
+        <textarea
+          id="story">Chia tay một năm, hôm nay người yêu cũ gửi thiệp cưới cho mình.
+Kẹp trong thiệp là một tờ giấy liệt kê quà ảnh từng tặng, tổng mười hai triệu, kèm số tài khoản.
+Ảnh nhắn: sắp cưới vợ nên anh muốn mọi thứ rõ ràng.
+Mình ngồi lập lại một bảng, gồm tiền mình trả tiền nhà ba tháng lúc ảnh thất nghiệp, tiền sửa xe, tiền viện phí lúc ảnh mổ ruột thừa.
+Tổng là ba mươi lăm triệu.
+Mình gửi lại, nói: trừ đi mười hai triệu của anh, anh còn nợ em hai mươi ba triệu, coi như em mừng cưới.</textarea></label>
+      <div class="row"><label>Tên<input id="name" value="anhthu.0101"></label><label>Thời gian<input id="time"
+            value="15 giờ"></label></div>
+      <div class="row"><label>Tiêu đề dòng 1 (trắng)<input id="t1"
+            value="NGƯỜI YÊU CŨ GỬI THIỆP CƯỚI"></label><label>Tiêu đề dòng 2 (vàng)<input id="t2"
+            value="KÈM SỐ TÀI KHOẢN ĐÒI QUÀ"></label></div>
+      <div class="row"><label>Tim<input id="s1" value="64,5K"></label><label>Bình luận<input id="s2"
+            value="617"></label></div>
+      <div class="row"><label>Chia sẻ<input id="s3" value="292"></label><label>Gửi<input id="s4" value="5,9K"></label>
+      </div>
+      <label>Cỡ chữ nội dung: <b id="fsv">24</b><input id="fs" type="range" min="16" max="34" value="24"></label>
+      <h3>1. Giọng đọc và video nền</h3>
+      <label>File giọng đọc AI (mp3, wav, m4a)<input id="audio" type="file" accept="audio/*"></label>
+      <label>Video bạn quay làm nền (tùy chọn)<input id="vid" type="file" accept="video/*"></label>
+      <label>Nhạc nền (tùy chọn, tự lặp lại)<input id="bgm" type="file" accept="audio/*"></label>
+      <label>Âm lượng nhạc nền: <b id="bgv">15</b>%<input id="bgvol" type="range" min="0" max="100" value="15"></label>
+      <h3>2. Canh thời điểm hiện từng đoạn</h3>
+      <div class="hint">Sau khi tải giọng đọc, trang tự dò khoảng lặng để đoán giờ bắt đầu mỗi đoạn. Nếu chưa khớp, bấm
+        "Tự bấm nhịp": giọng đọc phát, mỗi lần giọng sang đoạn mới bạn bấm nút (hoặc phím Space). Cũng có thể sửa số
+        giây trực tiếp.</div>
+      <div class="row"><button class="alt" id="auto">Dò tự động</button><button class="alt" id="mark">Tự bấm
+          nhịp</button></div>
+      <div id="times"></div>
+    </div>
+    <div class="stage">
+      <canvas id="cv" width="720" height="1280"></canvas>
+      <button id="tap" style="display:none;width:100%;max-width:360px">Đoạn tiếp theo ▶ (Space)</button>
+      <div class="row" style="width:100%;max-width:360px"><button id="prev">▶ Xem thử</button><button id="exp">⬇ Xuất
+          video</button></div>
+      <div id="status" class="hint"></div>
+      <video id="result" controls playsinline></video>
+      <button id="save" style="display:none;width:100%;max-width:360px">Tải video về máy</button>
+      <div class="hint" style="max-width:360px">Khi xuất, video được quay theo thời gian thực nên cần giữ tab này mở và
+        không chuyển sang tab khác cho đến khi xong.</div>
+    </div>
+  </div>
+  <script>
+    const $ = id => document.getElementById(id);
+    const cv = $('cv'), ctx = cv.getContext('2d');
+    const W = 720, H = 1280, CX = 40, CW = 640, PAD = 28, GAP = 14, FONT = 'Inter,Roboto,Arial,sans-serif'; let FS = 24, LH = 35;
+    let paras = [], starts = [], audioEl = null, actx = null, dest = null, vidEl = null, mode = 'idle', endedAt = 0, markIdx = 0, raf = 0, blob = null, blobName = '', bgmEl = null, bgmGain = null;
+    const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), ease = p => 1 - Math.pow(1 - p, 3);
+    const status = s => $('status').textContent = s;
+
+    function wrap(text, maxW) {
+      ctx.font = '400 ' + FS + 'px ' + FONT; const out = []; let cur = '';
+      for (const w of text.split(' ')) { const t = cur ? cur + ' ' + w : w; if (ctx.measureText(t).width > maxW && cur) { out.push(cur); cur = w } else cur = t }
+      if (cur) out.push(cur); return out
+    }
+    function build(keep) {
+      const texts = $('story').value.split(/\n+/).map(s => s.trim()).filter(Boolean);
+      paras = texts.map(t => { const l = wrap(t, CW - 2 * PAD); return { text: t, lines: l, h: l.length * LH } });
+      if (!keep || starts.length !== paras.length) {
+        let t = 0.5; starts = paras.map(p => { const s = t; t += p.text.length / 14 + 0.4; return s });
+      }
+      renderTimes();
+    }
+    function renderTimes() {
+      const box = $('times'); box.innerHTML = '';
+      paras.forEach((p, i) => {
+        const d = document.createElement('div');
+        const sp = document.createElement('span'); sp.textContent = (i + 1) + '. ' + p.text;
+        const inp = document.createElement('input'); inp.type = 'number'; inp.step = '0.1'; inp.min = '0'; inp.value = isFinite(starts[i]) ? (+starts[i]).toFixed(2) : '';
+        inp.oninput = () => { starts[i] = parseFloat(inp.value) || 0; draw(1e9) };
+        d.append(sp, inp); box.appendChild(d)
+      });
+    }
+    function roundRectPath(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r) }
+    function cover(el, w, h) { const vw = el.videoWidth, vh = el.videoHeight; if (!vw) return; const s = Math.max(W / vw, H / vh); const dw = vw * s, dh = vh * s; ctx.drawImage(el, (W - dw) / 2, (H - dh) / 2, dw, dh) }
+    function fit(text, font, maxW, size) { let s = size; do { ctx.font = font.replace('{s}', s); s -= 2 } while (ctx.measureText(text).width > maxW && s > 20); return }
+    function draw(t) {
+      // background
+      const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#e4dbd0'); g.addColorStop(1, '#b9a998');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+      if (vidEl && vidEl.readyState >= 2) cover(vidEl);
+      // red banner
+      const bg = ctx.createLinearGradient(0, 760, 0, H); bg.addColorStop(0, 'rgba(232,23,58,0)'); bg.addColorStop(.3, 'rgba(232,23,58,.95)'); bg.addColorStop(1, '#a00a28');
+      ctx.fillStyle = bg; ctx.fillRect(0, 760, W, H - 760);
+      ctx.textAlign = 'center'; ctx.lineJoin = 'round';
+      [[$('t1').value, '#fff', 990], [$('t2').value, '#ffd400', 1060]].forEach(([tx, col, y]) => {
+        fit(tx, '900 {s}px ' + FONT, W - 80, 56); ctx.lineWidth = 8; ctx.strokeStyle = '#000'; ctx.strokeText(tx, W / 2, y); ctx.fillStyle = col; ctx.fillText(tx, W / 2, y)
+      });
+      ctx.textAlign = 'left';
+      // card
+      const prog = paras.map((p, i) => ease(clamp((t - starts[i]) / 0.6, 0, 1)));
+      let body = 0; paras.forEach((p, i) => body += (p.h + GAP) * prog[i]);
+      const ch = PAD + 56 + 16 + body + 52 + 16; const cy = 110;
+      ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.25)'; ctx.shadowBlur = 30; ctx.fillStyle = '#fff'; roundRectPath(CX, cy, CW, ch, 32); ctx.fill(); ctx.restore();
+      // header
+      const ax = CX + PAD + 24, ay = cy + PAD + 24;
+      ctx.fillStyle = '#e8173a'; ctx.beginPath(); ctx.arc(ax, ay, 24, 0, 7); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.font = '700 28px ' + FONT; ctx.textAlign = 'center'; ctx.fillText(($('name').value[0] || 'A').toUpperCase(), ax, ay + 10); ctx.textAlign = 'left';
+      ctx.fillStyle = '#111'; ctx.font = '600 28px ' + FONT; ctx.fillText($('name').value, ax + 38, ay + 10);
+      const nw = ctx.measureText($('name').value).width;
+      ctx.fillStyle = '#999'; ctx.font = '400 24px ' + FONT; ctx.fillText($('time').value, ax + 38 + nw + 14, ay + 9);
+      // paragraphs
+      let y = cy + PAD + 56 + 16;
+      paras.forEach((p, i) => {
+        const e = prog[i]; if (e <= 0) return;
+        ctx.save(); ctx.beginPath(); ctx.rect(CX, y, CW, p.h * e + 2); ctx.clip(); ctx.globalAlpha = clamp(e * 1.3, 0, 1);
+        ctx.fillStyle = '#111'; ctx.font = '400 ' + FS + 'px ' + FONT;
+        p.lines.forEach((l, k) => ctx.fillText(l, CX + PAD, y + k * LH + Math.round(LH * 0.5 + FS * 0.35))); ctx.restore();
+        y += (p.h + GAP) * e
+      });
+      // footer
+      const fy = cy + ch - PAD - 6; ctx.fillStyle = '#777'; ctx.font = '400 24px ' + FONT;
+      ctx.fillText('♡ ' + $('s1').value + '     ○ ' + $('s2').value + '     ⟳ ' + $('s3').value + '     ➤ ' + $('s4').value, CX + PAD, fy);
+    }
+    function clock() {
+      if (!audioEl) return (performance.now() - t0) / 1000;
+      if (audioEl.ended || (endedAt && mode !== 'idle')) { if (!endedAt) endedAt = performance.now(); return audioEl.duration + (performance.now() - endedAt) / 1000 }
+      return audioEl.currentTime;
+    }
+    let t0 = 0;
+    function loop() {
+      if (mode === 'idle') { draw(1e9); return }
+      const t = mode === 'mark' ? audioEl.currentTime : clock();
+      draw(t);
+      const tail = audioEl ? audioEl.duration + 1 : paras.length * 5;
+      if (t >= tail && mode !== 'mark') { finish(); return }
+      if (mode === 'mark' && audioEl.ended) { endMark(); return }
+      raf = requestAnimationFrame(loop);
+    }
+    async function start(m) {
+      if (actx && actx.state === 'suspended') await actx.resume();
+      mode = m; endedAt = 0; t0 = performance.now();
+      if (audioEl) { audioEl.currentTime = 0; audioEl.play() }
+      if (bgmEl) { bgmEl.currentTime = 0; bgmEl.play() }
+      if (vidEl) { vidEl.currentTime = 0; vidEl.play().catch(() => { }) }
+      cancelAnimationFrame(raf); loop();
+    }
+    function stopAll() { mode = 'idle'; cancelAnimationFrame(raf); if (bgmEl) bgmEl.pause(); if (audioEl) audioEl.pause(); if (vidEl) vidEl.pause(); draw(1e9) }
+    // audio
+    $('audio').onchange = async e => {
+      const f = e.target.files[0]; if (!f) return;
+      audioEl = new Audio(URL.createObjectURL(f));
+      actx = actx || new AudioContext(); dest = dest || actx.createMediaStreamDestination();
+      const src = actx.createMediaElementSource(audioEl); src.connect(actx.destination); src.connect(dest);
+      status('Đang phân tích giọng đọc...');
+      try { await detect(await f.arrayBuffer()); status('Đã đoán xong thời gian. Bấm Xem thử để kiểm tra.') } catch (err) { status('Không phân tích được, hãy dùng Tự bấm nhịp.') }
+    };
+    $('auto').onclick = async () => { const f = $('audio').files[0]; if (!f) return status('Hãy tải file giọng đọc trước.'); await detect(await f.arrayBuffer()); status('Đã dò lại.') };
+    async function detect(buf) {
+      const tmp = new AudioContext(); const ab = await tmp.decodeAudioData(buf); tmp.close();
+      const d = ab.getChannelData(0), win = Math.floor(ab.sampleRate * 0.02), n = Math.floor(d.length / win), r = [];
+      for (let i = 0; i < n; i++) { let s = 0; for (let k = 0; k < win; k++) { const v = d[i * win + k]; s += v * v } r.push(Math.sqrt(s / win)) }
+      const sorted = [...r].sort((a, b) => a - b), thr = sorted[Math.floor(n * 0.95)] * 0.08;
+      let first = r.findIndex(v => v > thr), last = n - 1; while (last > 0 && r[last] <= thr) last--;
+      const gaps = []; let i = first;
+      while (i < last) { if (r[i] <= thr) { let j = i; while (j < last && r[j] <= thr) j++; if (j - i >= 6) gaps.push({ len: j - i, end: j }); i = j } else i++ }
+      const N = paras.length, t = x => x * 0.02;
+      if (gaps.length >= N - 1) {
+        const pick = gaps.sort((a, b) => b.len - a.len).slice(0, N - 1).map(g => g.end).sort((a, b) => a - b);
+        starts = [Math.max(0, t(first) - 0.05), ...pick.map(e => Math.max(0, t(e) - 0.08))];
+      } else {
+        const total = paras.reduce((s, p) => s + p.text.length, 0), span = t(last - first); let acc = 0;
+        starts = paras.map(p => { const s = t(first) + span * acc / total; acc += p.text.length; return s });
+      }
+      renderTimes(); draw(1e9);
+    }
+    // video bg
+    $('vid').onchange = e => {
+      const f = e.target.files[0]; if (!f) return;
+      vidEl = document.createElement('video'); vidEl.src = URL.createObjectURL(f); vidEl.muted = true; vidEl.loop = true; vidEl.playsInline = true;
+      vidEl.onloadeddata = () => { vidEl.currentTime = 0.1; setTimeout(() => draw(1e9), 200) }
+    };
+    // background music
+    $('bgm').onchange = e => {
+      const f = e.target.files[0]; if (!f) return;
+      actx = actx || new AudioContext(); dest = dest || actx.createMediaStreamDestination();
+      bgmEl = new Audio(URL.createObjectURL(f)); bgmEl.loop = true;
+      const s = actx.createMediaElementSource(bgmEl); bgmGain = actx.createGain(); bgmGain.gain.value = $('bgvol').value / 100;
+      s.connect(bgmGain); bgmGain.connect(actx.destination); bgmGain.connect(dest); status('Đã tải nhạc nền.')
+    };
+    $('bgvol').oninput = () => { $('bgv').textContent = $('bgvol').value; if (bgmGain) bgmGain.gain.value = $('bgvol').value / 100 };
+    // mark mode
+    $('mark').onclick = async () => {
+      if (!audioEl) return status('Hãy tải file giọng đọc trước.');
+      starts = paras.map(() => 1e9); markIdx = 0; $('tap').style.display = 'block'; status('Bấm khi giọng đọc bắt đầu đoạn 1...');
+      await start('mark');
+    };
+    function tap() {
+      if (mode !== 'mark') return; starts[markIdx] = audioEl.currentTime; markIdx++;
+      status('Đã đánh dấu đoạn ' + markIdx + '/' + paras.length); if (markIdx >= paras.length) endMark()
+    }
+    function endMark() {
+      mode = 'idle'; cancelAnimationFrame(raf); if (bgmEl) bgmEl.pause(); audioEl.pause(); if (vidEl) vidEl.pause();
+      starts = starts.map(s => s >= 1e9 ? (audioEl.duration || 0) : s); $('tap').style.display = 'none'; renderTimes(); draw(1e9); status('Xong. Bấm Xem thử để kiểm tra.')
+    }
+    $('tap').onclick = tap;
+    document.addEventListener('keydown', e => { if (e.code === 'Space' && mode === 'mark') { e.preventDefault(); tap() } });
+    // preview / export
+    $('prev').onclick = () => { if (mode !== 'idle') { stopAll(); return } start('preview') };
+    let rec = null, chunks = [], mime = '';
+    $('exp').onclick = async () => {
+      if (!audioEl) return status('Hãy tải file giọng đọc trước khi xuất.');
+      if (mode !== 'idle') stopAll();
+      mime = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'].find(m => MediaRecorder.isTypeSupported(m));
+      if (!mime) return status('Trình duyệt này không hỗ trợ xuất video. Hãy dùng Chrome trên máy tính.');
+      await actx.resume();
+      const stream = cv.captureStream(30); dest.stream.getAudioTracks().forEach(a => stream.addTrack(a));
+      rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 6000000 }); chunks = [];
+      rec.ondataavailable = e => e.data.size && chunks.push(e.data);
+      rec.onstop = () => {
+        blob = new Blob(chunks, { type: mime.split(';')[0] }); blobName = 'threads-story.' + (mime.includes('mp4') ? 'mp4' : 'webm');
+        const v = $('result'); v.src = URL.createObjectURL(blob); v.style.display = 'block'; $('save').style.display = 'block';
+        status('Xuất xong (' + (blob.size / 1048576).toFixed(1) + ' MB). Xem lại rồi bấm Tải video về máy.'); $('exp').disabled = false; $('prev').disabled = false
+      };
+      $('exp').disabled = true; $('prev').disabled = true; $('result').style.display = 'none'; $('save').style.display = 'none';
+      status('Đang xuất video, vui lòng giữ tab này mở...');
+      rec.start(500); await start('export');
+    };
+    function finish() {
+      mode = 'idle'; cancelAnimationFrame(raf); if (bgmEl) bgmEl.pause(); if (audioEl) audioEl.pause(); if (vidEl) vidEl.pause();
+      if (rec && rec.state !== 'inactive') rec.stop(); rec = null; draw(1e9)
+    }
+    $('save').onclick = async () => {
+      if (!blob) return;
+      try {
+        const dl = await claude.use('downloads');
+        if (!dl) { status('Không tải trực tiếp được ở chế độ xem này. Hãy mở trang trong claude.ai.'); return }
+        await dl.save({ filename: blobName, data: blob }); status('Đã gửi yêu cầu lưu file.')
+      }
+      catch (e) { status('Chưa lưu được: ' + (e && e.message || e)) }
+    };
+    ['name', 'time', 't1', 't2', 's1', 's2', 's3', 's4'].forEach(i => $(i).addEventListener('input', () => { if (mode === 'idle') draw(1e9) }));
+    $('story').addEventListener('input', () => build(false));
+    $('fs').oninput = () => { FS = +$('fs').value; LH = Math.round(FS * 1.46); $('fsv').textContent = FS; build(true); if (mode === 'idle') draw(1e9) };
+    build(false); draw(1e9);
+  </script>
+</body>
+
+</html>
